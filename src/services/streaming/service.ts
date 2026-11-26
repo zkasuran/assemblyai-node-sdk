@@ -16,6 +16,7 @@ import {
   TurnEvent,
   LLMGatewayResponseEvent,
   SpeakerRevisionEvent,
+  SpeechStartedEvent,
   StreamingUpdateConfiguration,
   StreamingUpdateConfigurationParams,
   StreamingForceEndpoint,
@@ -396,7 +397,7 @@ export class StreamingTranscriber {
       searchParams.set("sample_rate", this.params.sampleRate.toString());
     }
 
-    if (this.params.endOfTurnConfidenceThreshold) {
+    if (this.params.endOfTurnConfidenceThreshold !== undefined) {
       searchParams.set(
         "end_of_turn_confidence_threshold",
         this.params.endOfTurnConfidenceThreshold.toString(),
@@ -421,10 +422,17 @@ export class StreamingTranscriber {
       searchParams.set("min_turn_silence", effectiveMinTurnSilence.toString());
     }
 
-    if (this.params.maxTurnSilence) {
+    if (this.params.maxTurnSilence !== undefined) {
       searchParams.set(
         "max_turn_silence",
         this.params.maxTurnSilence.toString(),
+      );
+    }
+
+    if (this.params.maxTurnDuration !== undefined) {
+      searchParams.set(
+        "max_turn_duration",
+        this.params.maxTurnDuration.toString(),
       );
     }
 
@@ -432,7 +440,7 @@ export class StreamingTranscriber {
       searchParams.set("vad_threshold", this.params.vadThreshold.toString());
     }
 
-    if (this.params.formatTurns) {
+    if (this.params.formatTurns !== undefined) {
       searchParams.set("format_turns", this.params.formatTurns.toString());
     }
 
@@ -474,7 +482,7 @@ export class StreamingTranscriber {
       searchParams.set("agent_context", this.params.agentContext);
     }
 
-    if (this.params.filterProfanity) {
+    if (this.params.filterProfanity !== undefined) {
       searchParams.set(
         "filter_profanity",
         this.params.filterProfanity.toString(),
@@ -647,6 +655,10 @@ export class StreamingTranscriber {
     event: "speakerRevision",
     listener: (event: SpeakerRevisionEvent) => void,
   ): void;
+  on(
+    event: "speechStarted",
+    listener: (event: SpeechStartedEvent) => void,
+  ): void;
   on(event: "warning", listener: (event: WarningEvent) => void): void;
   on(event: "heartbeat", listener: (event: HeartbeatEvent) => void): void;
   on(event: "silence", listener: (event: SilenceEvent) => void): void;
@@ -806,7 +818,13 @@ Learn more at https://github.com/AssemblyAI/assemblyai-node-sdk/blob/main/docs/c
       };
 
       this.socket.onmessage = ({ data }: MessageEvent) => {
-        const message = JSON.parse(data.toString()) as StreamingEventMessage;
+        const raw =
+          typeof data === "string"
+            ? data
+            : ArrayBuffer.isView(data) || data instanceof ArrayBuffer
+              ? new TextDecoder().decode(data as ArrayBuffer | ArrayBufferView)
+              : String(data);
+        const message = JSON.parse(raw) as StreamingEventMessage;
 
         if ("error" in message) {
           const err = new StreamingError(message.error) as StreamingError & {

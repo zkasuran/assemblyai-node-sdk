@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- `StreamingTranscriber` now sends falsy tuning parameters (`endOfTurnConfidenceThreshold: 0`, `maxTurnSilence: 0`, `formatTurns: false`, `filterProfanity: false`) instead of dropping them, supports the documented `maxTurnDuration` connection parameter and the `on("speechStarted")` overload, and decodes binary WebSocket frames before parsing them ([#226](https://github.com/AssemblyAI/assemblyai-node-sdk/issues/226))
+
 ## [4.43.4]
 
 - Add `assemblyai-stt-3-7-realtime` (note taking) and `assemblyai-stt-3-7-realtime-agent` (voice agents) to the streaming `speechModel` options (`StreamingSpeechModel`)

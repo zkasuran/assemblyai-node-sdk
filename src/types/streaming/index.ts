@@ -106,6 +106,11 @@ export type StreamingTranscriberParams = {
   minEndOfTurnSilenceWhenConfident?: number;
   minTurnSilence?: number;
   maxTurnSilence?: number;
+  /**
+   * Maximum turn length in milliseconds (16 000–128 000) before the server
+   * ends the turn.
+   */
+  maxTurnDuration?: number;
   vadThreshold?: number;
   formatTurns?: boolean;
   sessionHeartbeat?: boolean;
@@ -241,10 +246,7 @@ export type StreamingSpeechModel =
 export type StreamingDomain = "medical-v1" | "veterinary-v1";
 
 export type StreamingMode =
-  | "max_accuracy"
-  | "min_latency"
-  | "balanced"
-  | "manual";
+  "max_accuracy" | "min_latency" | "balanced" | "manual";
 
 export type VoiceFocusModel = "near-field" | "far-field";
 
@@ -452,10 +454,12 @@ export type StreamingUpdateConfigurationParams = Omit<
   StreamingUpdateConfiguration,
   "type"
 > & {
-  [K in Exclude<
-    keyof StreamingUpdateConfiguration,
-    "type"
-  > as SnakeToCamelCase<K>]?: StreamingUpdateConfiguration[K];
+  [
+    K in Exclude<
+      keyof StreamingUpdateConfiguration,
+      "type"
+    > as SnakeToCamelCase<K>
+  ]?: StreamingUpdateConfiguration[K];
 };
 
 export type StreamingForceEndpoint = {

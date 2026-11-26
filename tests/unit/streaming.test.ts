@@ -439,6 +439,89 @@ describe("streaming", () => {
     },
   );
 
+  it("should serialise falsy tuning parameters and max_turn_duration", async () => {
+    await cleanup();
+    WS.clean();
+
+    server = new WS(websocketBaseUrl);
+    rt = new StreamingTranscriber({
+      websocketBaseUrl,
+      token: "123",
+      sampleRate: 16_000,
+      speechModel: "u3-rt-pro",
+      endOfTurnConfidenceThreshold: 0,
+      maxTurnSilence: 0,
+      formatTurns: false,
+      filterProfanity: false,
+      maxTurnDuration: 32_000,
+    });
+    onOpen = jest.fn();
+    rt.on("open", onOpen);
+    await connect(rt, server);
+
+    const params = connectUrlParams(rt);
+    expect(params.get("end_of_turn_confidence_threshold")).toBe("0");
+    expect(params.get("max_turn_silence")).toBe("0");
+    expect(params.get("format_turns")).toBe("false");
+    expect(params.get("filter_profanity")).toBe("false");
+    expect(params.get("max_turn_duration")).toBe("32000");
+  });
+
+  it("should dispatch speechStarted events", async () => {
+    await cleanup();
+    WS.clean();
+
+    server = new WS(websocketBaseUrl);
+    rt = new StreamingTranscriber({
+      websocketBaseUrl,
+      token: "123",
+      sampleRate: 16_000,
+      speechModel: "u3-rt-pro",
+    });
+    const onSpeechStarted = jest.fn();
+    rt.on("speechStarted", onSpeechStarted);
+    await connect(rt, server);
+
+    server.send(JSON.stringify({ type: "SpeechStarted", timestamp: 1 }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(onSpeechStarted).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "SpeechStarted", timestamp: 1 }),
+    );
+  });
+
+  it("should decode a binary frame before parsing it", async () => {
+    await cleanup();
+    WS.clean();
+
+    server = new WS(websocketBaseUrl);
+    rt = new StreamingTranscriber({
+      websocketBaseUrl,
+      token: "123",
+      sampleRate: 16_000,
+      speechModel: "u3-rt-pro",
+    });
+    const onSpeechStarted = jest.fn();
+    rt.on("speechStarted", onSpeechStarted);
+    await connect(rt, server);
+
+    const frame = new TextEncoder().encode(
+      JSON.stringify({ type: "SpeechStarted", timestamp: 2 }),
+    );
+    // jest-websocket-mock serialises typed arrays, so hand the handler the
+    // ArrayBuffer a browser would deliver for a binary frame.
+    const socket = (
+      rt as unknown as {
+        socket: { onmessage: (event: { data: ArrayBuffer }) => void };
+      }
+    ).socket;
+    socket.onmessage({ data: frame.buffer });
+
+    expect(onSpeechStarted).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "SpeechStarted", timestamp: 2 }),
+    );
+  });
+
   it("should include language_code in connection URL", async () => {
     await cleanup();
     WS.clean();
