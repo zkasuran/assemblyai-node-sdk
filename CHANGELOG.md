@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix a `TypeError: Cannot read properties of undefined (reading 'node')` at import time in edge runtimes that polyfill `process` without `versions`, such as Cloudflare Workers ([#73](https://github.com/AssemblyAI/assemblyai-node-sdk/issues/73)). The user agent now detects Deno, Bun and Node from their own globals, so Deno is no longer reported as `runtime_env=Node/<node-compat-version>`, and Node 21+ reports `runtime_env=Node/<version>` again instead of only Node's `navigator.userAgent`
+
 ## [4.43.4]
 
 - Add `assemblyai-stt-3-7-realtime` (note taking) and `assemblyai-stt-3-7-realtime-agent` (voice agents) to the streaming `speechModel` options (`StreamingSpeechModel`)
